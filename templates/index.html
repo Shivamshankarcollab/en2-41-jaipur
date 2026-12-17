@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PHC Medicine Redistribution · Jaipur</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --blue: #2563eb;
+      --blue-soft: #38bdf8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-fg: #15803d;
+      --amber-bg: #ffedd5;
+      --amber-fg: #c2410c;
+      --red: #dc2626;
+      --orange: #ea580c;
+      --purple: #7c3aed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 268px;
+      min-width: 268px;
+      background: var(--navy);
+      color: #e2e8f0;
+      padding: 20px 18px 28px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sidebar-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+    .ctrl-group { display: flex; flex-direction: column; gap: 10px; }
+    .ctrl-heading {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue-soft);
+      letter-spacing: 0.02em;
+    }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .radio-row input { accent-color: var(--blue); cursor: pointer; }
+    .slider-item { display: flex; flex-direction: column; gap: 5px; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .slider-val { color: #f8fafc; font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      appearance: none;
+      background: #334155;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--blue);
+      border: 2px solid #93c5fd;
+      cursor: pointer;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input { accent-color: var(--blue); width: 14px; height: 14px; cursor: pointer; }
+    .sidebar-divider { border: none; border-top: 1px solid #1e293b; }
+    .budget-box {
+      background: #132038;
+      border: 1px solid #24344d;
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .budget-note { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 28px 40px;
+      max-width: 1380px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    /* Cards & KPI Grid */
+    .kpi-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 6px;
+    }
+    .footnote {
+      font-size: 11.5px;
+      color: #64748b;
+      margin: 10px 0 14px;
+    }
+
+    /* Underline Tabs */
+    .tabs {
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      padding: 10px 2px 11px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--blue);
+      font-weight: 600;
+      border-bottom-color: var(--blue);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Filters & Buttons */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .filter-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #334155;
+      font-weight: 500;
+    }
+    select {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+    select:focus { border-color: var(--blue); }
+    .btn-row { display: flex; align-items: center; gap: 8px; }
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: #f1f5f9; }
+
+    /* Tables */
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th {
+      text-align: left;
+      padding: 8px 8px 10px;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      font-size: 11.2px;
+    }
+    td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f8fafc; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.2px; }
+    .reason-cell { max-width: 220px; color: #334155; line-height: 1.35; }
+    .route-cell { white-space: nowrap; font-weight: 500; }
+
+    /* Badges & Pills */
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-btn { cursor: pointer; user-select: none; transition: transform 0.1s; }
+    .pill-btn:hover { transform: scale(1.04); }
+    .pill-approved { background: var(--green-bg); color: var(--green-fg); }
+    .pill-pending { background: var(--amber-bg); color: var(--amber-fg); }
+    .pill-high { background: #fee2e2; color: #b91c1c; }
+    .pill-medium { background: #ffedd5; color: #c2410c; }
+    .pill-low { background: #dcfce7; color: #15803d; }
+    .pill-risk { background: #f3e8ff; color: #6d28d9; }
+    .pill-type-rescue { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .pill-type-relief { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+
+    /* Bottom 2-col layout */
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .grid-chart-asym {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    /* Before vs After Bars */
+    .ba-list { display: flex; flex-direction: column; gap: 11px; margin-top: 6px; }
+    .ba-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 64px;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .ba-label { color: #334155; font-weight: 500; }
+    .ba-track { height: 15px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+    .ba-bar { height: 100%; border-radius: 4px; transition: width 0.25s ease; }
+    .ba-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f172a; }
+
+    /* Map */
+    #jaipur-map {
+      height: 440px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 11.8px;
+      color: #475569;
+      margin-top: 10px;
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .lg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .lg-line { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+
+    .chart-box { position: relative; height: 300px; }
+    .money-col { display: none; }
+    body.show-money .money-col { display: table-cell; }
+    .loading { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
+
+    @media (max-width: 1180px) {
+      .kpi-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-bottom, .grid-2, .grid-chart-asym { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Left Dark Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-title">⚙ What-If Controls</div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-heading">Baseline scenario</div>
+      <label class="radio-row">
+        <input type="radio" name="mode" value="latest" />
+        <span>Latest Baseline (Winter)</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="mode" value="monsoon_peak" checked />
+        <span>Monsoon Peak (Aug–Sep)</span>
+      </label>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-heading">Outbreak</div>
+      <div class="slider-item">
+        <div class="slider-label"><span>Rainfall surge (2w lag)</span><span class="slider-val" id="val-rain">+20 mm</span></div>
+        <input type="range" id="sl-rain" min="0" max="80" step="5" value="20" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-label"><span>Humidity boost</span><span class="slider-val" id="val-hum">+5%</span></div>
+        <input type="range" id="sl-hum" min="0" max="25" step="1" value="5" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-label"><span>OPD fever multiplier</span><span class="slider-val" id="val-opd">1.2×</span></div>
+        <input type="range" id="sl-opd" min="0.8" max="2.0" step="0.1" value="1.2" />
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="chk-fest" />
+        <span>Festival / Migration flag</span>
+      </label>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-heading">Logistics rules</div>
+      <div class="slider-item">
+        <div class="slider-label"><span>Target stock buffer</span><span class="slider-val" id="val-buf">21 days</span></div>
+        <input type="range" id="sl-buf" min="14" max="35" step="1" value="21" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-label"><span>Max transfer distance</span><span class="slider-val" id="val-dist">120 km</span></div>
+        <input type="range" id="sl-dist" min="40" max="150" step="10" value="120" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-label"><span>Min transfer batch</span><span class="slider-val" id="val-min">20 units</span></div>
+        <input type="range" id="sl-min" min="10" max="100" step="10" value="20" />
+      </div>
+    </div>
+
+    <hr class="sidebar-divider" />
+
+    <div class="budget-box">
+      <div class="ctrl-heading">Display view</div>
+      <label class="check-row">
+        <input type="checkbox" id="chk-money" />
+        <span>Show Budget / Audit (₹)</span>
+      </label>
+      <div class="budget-note">Default OFF keeps focus on patient access &amp; units. Toggle ON to inspect ₹ taxpayer value saved.</div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main" id="main-area">
+    <div class="header-row">
+      <div class="page-title">PHC Medicine Redistribution · Jaipur</div>
+      <div class="live-pill"><span class="live-dot"></span>e-Aushadhi AI Layer · Live Model</div>
+    </div>
+
+    <!-- Top 5 KPI Cards -->
+    <section class="kpi-grid-5" id="top-kpis"></section>
+    <div class="footnote">
+      Synthetic 12-PHC Jaipur dataset for hackathon demo. Real-world rescue rates typically differ (pack size, approvals, cold chain).
+    </div>
+
+    <!-- Underline Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn" data-tab="map">District Overview &amp; Map</button>
+      <button class="tab-btn" data-tab="forecast">Outbreak Forecast (XGBoost)</button>
+      <button class="tab-btn" data-tab="inventory">FEFO Inventory &amp; Expiry</button>
+      <button class="tab-btn active" data-tab="plan">Redistribution Plan</button>
+    </nav>
+
+    <!-- TAB 1: Map & Overview -->
+    <section class="tab-pane" id="tab-map">
+      <div class="toolbar">
+        <div class="filters">
+          <label class="filter-field">Medicine
+            <select id="map-med"><option value="ALL">All</option></select>
+          </label>
+          <label class="filter-field">Transfer type
+            <select id="map-type">
+              <option value="ALL">All</option>
+              <option value="EXPIRY_RESCUE">EXPIRY_RESCUE</option>
+              <option value="STOCKOUT_RELIEF">STOCKOUT_RELIEF</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-title">Jaipur PHC Redistribution Network <small>Hover routes &amp; click PHCs for stock details</small></div>
+        <div id="jaipur-map"></div>
+        <div class="legend-row">
+          <span class="lg-item"><span class="lg-dot" style="background:#dc2626"></span>Critical Low (&lt;10d)</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#ea580c"></span>Low Stock (10–18d)</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#7c3aed"></span>At-Risk Donor</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#16a34a"></span>Healthy PHC</span>
+          <span class="lg-item"><span class="lg-line" style="border-color:#15803d"></span>Expiry Rescue</span>
+          <span class="lg-item"><span class="lg-line" style="border-color:#2563eb; border-top-style:dashed"></span>Stockout Relief</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Top Critical Low-Stock Items</div>
+          <div class="table-wrap"><table id="tbl-map-low"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Top At-Risk Expiry Batches</div>
+          <div class="table-wrap"><table id="tbl-map-risk"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Outbreak Forecast -->
+    <section class="tab-pane" id="tab-forecast">
+      <div class="kpi-grid-3" id="model-kpis"></div>
+      <div class="grid-chart-asym">
+        <div class="card">
+          <div class="card-title">Predicted Next-Week Cases by PHC &amp; Disease</div>
+          <div class="chart-box"><canvas id="chart-forecast"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Top XGBoost Feature Importances (%)</div>
+          <div class="chart-box"><canvas id="chart-imp"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Detailed PHC Disease Forecast</div>
+          <div class="table-wrap"><table id="tbl-forecast"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Projected Extra Medicine Demand</div>
+          <div class="table-wrap"><table id="tbl-demand"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FEFO Inventory -->
+    <section class="tab-pane" id="tab-inventory">
+      <div class="toolbar">
+        <div class="filters">
+          <label class="filter-field">PHC
+            <select id="inv-phc"><option value="ALL">All PHCs</option></select>
+          </label>
+          <label class="filter-field">Medicine
+            <select id="inv-med"><option value="ALL">All</option></select>
+          </label>
+          <label class="filter-field">Batch status
+            <select id="inv-status">
+              <option value="ALL">All</option>
+              <option value="AT_RISK">AT_RISK</option>
+              <option value="NEAR_EXPIRY_WATCH">NEAR_EXPIRY_WATCH</option>
+              <option value="HEALTHY">HEALTHY</option>
+              <option value="EXPIRED">EXPIRED</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" id="risk-chart-title">At-Risk Units by PHC</div>
+          <div class="chart-box"><canvas id="chart-risk"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Lowest Days of Stock <small>Alert threshold: 10d critical / 18d low</small></div>
+          <div class="chart-box"><canvas id="chart-dos"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">FEFO Batch Queue <small>Sorted by earliest expiry</small></div>
+        <div class="table-wrap"><table id="tbl-batches"></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Redistribution Plan (Default Active) -->
+    <section class="tab-pane active" id="tab-plan">
+      <div class="kpi-grid-4" id="plan-kpis"></div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <label class="filter-field">Transfer type:
+            <select id="tr-type">
+              <option value="ALL">All</option>
+              <option value="EXPIRY_RESCUE">EXPIRY_RESCUE</option>
+              <option value="STOCKOUT_RELIEF">STOCKOUT_RELIEF</option>
+            </select>
+          </label>
+          <label class="filter-field">Medicine:
+            <select id="tr-med"><option value="ALL">All</option></select>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-approve-all">Approve all</button>
+          <button class="btn-ghost" id="btn-clear-all">Set all pending</button>
+          <button class="btn-primary" id="btn-csv">↓ Download CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Dispatch Table
+          <small>Click any Approved / Pending pill to simulate officer approval</small>
+        </div>
+        <div class="table-wrap">
+          <table id="tbl-dispatch"></table>
+        </div>
+      </div>
+
+      <div class="grid-bottom">
+        <div class="card">
+          <div class="card-title" id="ba-title">Before vs After (units, approved)</div>
+          <div class="ba-list" id="ba-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Workflow Gap</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Indent-based (e-Aushadhi)</th>
+                <th>Our system</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Manual indent</td><td>Pre-outbreak forecast</td></tr>
+              <tr><td>React after stock runs low</td><td>Transfer before stockout</td></tr>
+              <tr><td>Expiry noticed late</td><td>FEFO risk flagged early</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let STATE = null;
+    let APPROVAL = {};
+    let SHOW_MONEY = false;
+    let DEBOUNCE_TIMER = null;
+    let LEAFLET_MAP = null;
+    let MAP_LAYERS = null;
+    let CHARTS = {};
+
+    const fmtNum = (n) => Number(n || 0).toLocaleString("en-IN");
+    const fmtInr = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+    const shortPhc = (s) => String(s || "").replace(/^PHC\s+/i, "");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    function getControls() {
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      return {
+        mode,
+        rainfall_boost: document.getElementById("sl-rain").value,
+        humidity_boost: document.getElementById("sl-hum").value,
+        opd_mult: document.getElementById("sl-opd").value,
+        festival_flag: document.getElementById("chk-fest").checked ? "1" : "auto",
+        coverage_days: document.getElementById("sl-buf").value,
+        max_distance_km: document.getElementById("sl-dist").value,
+        min_transfer_units: document.getElementById("sl-min").value,
+      };
+    }
+
+    function updateSliderLabels() {
+      document.getElementById("val-rain").textContent = `+${document.getElementById("sl-rain").value} mm`;
+      document.getElementById("val-hum").textContent = `+${document.getElementById("sl-hum").value}%`;
+      document.getElementById("val-opd").textContent = `${Number(document.getElementById("sl-opd").value).toFixed(1)}×`;
+      document.getElementById("val-buf").textContent = `${document.getElementById("sl-buf").value} days`;
+      document.getElementById("val-dist").textContent = `${document.getElementById("sl-dist").value} km`;
+      document.getElementById("val-min").textContent = `${document.getElementById("sl-min").value} units`;
+    }
+
+    function populateSelect(id, items, defaultLabel) {
+      const sel = document.getElementById(id);
+      const prev = sel.value || "ALL";
+      sel.innerHTML = `<option value="ALL">${defaultLabel}</option>` +
+        items.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+      if (items.includes(prev)) sel.value = prev;
+    }
+
+    function renderTopKpis() {
+      const inv = STATE.inv_kpis;
+      const tr = STATE.tr_kpis;
+      const alerts = STATE.meta.high_risk_alerts;
+
+      const c1 = SHOW_MONEY
+        ? { l: "At-Risk Stock Value", v: fmtInr(inv.total_at_risk_value_inr), s: `${inv.at_risk_batches} at_risk_batches` }
+        : { l: "At-Risk Stock", v: `${fmtNum(inv.total_at_risk_units)} units`, s: `${inv.at_risk_batches} at_risk_batches` };
+
+      const c2 = SHOW_MONEY
+        ? { l: "Net Expiry Savings", v: fmtInr(tr.net_expiry_savings_inr), s: `${tr.waste_reduction_pct}% waste rescued` }
+        : { l: "Units Rescued (Expiry)", v: `${fmtNum(tr.expiry_rescue_units)} units`, s: `${tr.waste_reduction_pct}% waste rescued` };
+
+      const cards = [
+        c1,
+        c2,
+        { l: "Shortage Coverage", v: `${tr.shortage_coverage_pct}%`, s: `${fmtNum(tr.shortage_units_filled)} of ${fmtNum(inv.total_shortage_units)} units` },
+        { l: "Planned Transfers", v: `${tr.total_transfers}`, s: `${tr.expiry_rescue_transfers} rescue · ${tr.stockout_relief_transfers} relief` },
+        { l: "High-Risk Alerts", v: `${alerts} High`, s: `${inv.critical_low_items} CRITICAL_LOW items` },
+      ];
+
+      document.getElementById("top-kpis").innerHTML = cards.map((c) => `
+        <div class="card">
+          <div class="kpi-label">${esc(c.l)}</div>
+          <div class="kpi-value">${esc(c.v)}</div>
+          <div class="kpi-sub">${esc(c.s)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderPlanKpis() {
+      const tr = STATE.tr_kpis;
+      const avgRoad = STATE.transfers.length
+        ? (STATE.transfers.reduce((a, r) => a + r.est_road_km, 0) / STATE.transfers.length).toFixed(1)
+        : "0.0";
+
+      const cards = SHOW_MONEY ? [
+        { l: "Gross Expiry Value Saved", v: fmtInr(tr.gross_value_saved_inr) },
+        { l: "Rescue Transport Cost", v: fmtInr(tr.rescue_transport_inr) },
+        { l: "Total Transport (All Routes)", v: fmtInr(tr.total_transport_cost_inr) },
+        { l: "Total Units Moved", v: fmtNum(tr.total_units_moved) },
+      ] : [
+        { l: "Expiry Rescue Units", v: fmtNum(tr.expiry_rescue_units) },
+        { l: "Shortage Units Filled", v: fmtNum(tr.shortage_units_filled) },
+        { l: "Avg Road Distance", v: `${avgRoad} km` },
+        { l: "Total Units Moved", v: fmtNum(tr.total_units_moved) },
+      ];
+
+      document.getElementById("plan-kpis").innerHTML = cards.map((c) => `
+        <div class="card">
+          <div class="kpi-label">${esc(c.l)}</div>
+          <div class="kpi-value">${esc(c.v)}</div>
+        </div>
+      `).join("");
+    }
+
+    function getFilteredTransfers() {
+      const tf = document.getElementById("tr-type").value;
+      const mf = document.getElementById("tr-med").value;
+      return STATE.transfers.filter((r) =>
+        (tf === "ALL" || r.transfer_type === tf) &&
+        (mf === "ALL" || r.medicine_name === mf)
+      );
+    }
+
+    function renderDispatchTable() {
+      const rows = getFilteredTransfers();
+      const head = `
+        <thead>
+          <tr>
+            <th>transfer_id</th>
+            <th>transfer_type</th>
+            <th>batch_id</th>
+            <th>medicine</th>
+            <th>from → to</th>
+            <th>qty</th>
+            <th>shortage_cov</th>
+            <th>expiry_d</th>
+            <th>road_km</th>
+            <th>transit_d</th>
+            <th class="money-col">value_saved</th>
+            <th class="money-col">transport</th>
+            <th class="money-col">net_savings</th>
+            <th>priority</th>
+            <th>reason</th>
+            <th>approval</th>
+          </tr>
+        </thead>
+      `;
+      if (!rows.length) {
+        document.getElementById("tbl-dispatch").innerHTML = head +
+          `<tbody><tr><td colspan="16" style="text-align:center;padding:20px;color:#64748b;">No transfers match selected filters.</td></tr></tbody>`;
+        return;
+      }
+      const body = rows.map((r) => {
+        const isApp = APPROVAL[r.transfer_id] !== false;
+        const typeCls = r.transfer_type === "EXPIRY_RESCUE" ? "pill-type-rescue" : "pill-type-relief";
+        return `
+          <tr>
+            <td class="mono">${esc(r.transfer_id)}</td>
+            <td><span class="pill ${typeCls}">${esc(r.transfer_type)}</span></td>
+            <td class="mono">${esc(r.batch_id)}</td>
+            <td>${esc(r.medicine_name)}</td>
+            <td class="route-cell">${esc(shortPhc(r.from_phc))} → ${esc(shortPhc(r.to_phc))}</td>
+            <td class="num">${fmtNum(r.quantity_moved)}</td>
+            <td class="num">${fmtNum(r.shortage_covered)}</td>
+            <td class="num">${r.days_to_expiry}</td>
+            <td class="num">${r.est_road_km.toFixed(1)}</td>
+            <td class="num">${r.transit_days}</td>
+            <td class="num money-col">${fmtInr(r.value_saved_inr)}</td>
+            <td class="num money-col">${fmtInr(r.est_transport_inr)}</td>
+            <td class="num money-col">${fmtInr(r.net_savings_inr)}</td>
+            <td class="num">${r.priority_score}</td>
+            <td class="reason-cell">${esc(r.reason)}</td>
+            <td>
+              <span class="pill pill-btn ${isApp ? "pill-approved" : "pill-pending"}"
+                    title="Click to toggle approval"
+                    data-tid="${esc(r.transfer_id)}">${isApp ? "Approved" : "Pending"}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const tbl = document.getElementById("tbl-dispatch");
+      tbl.innerHTML = head + `<tbody>${body}</tbody>`;
+      tbl.querySelectorAll("[data-tid]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const tid = el.getAttribute("data-tid");
+          APPROVAL[tid] = APPROVAL[tid] === false ? true : false;
+          renderDispatchTable();
+          renderBeforeAfter();
+        });
+      });
+    }
+
+    function renderBeforeAfter() {
+      const inv = STATE.inv_kpis;
+      const totalTr = STATE.transfers.length;
+      const approvedList = STATE.transfers.filter((r) => APPROVAL[r.transfer_id] !== false);
+      const rescuedApp = approvedList
+        .filter((r) => r.transfer_type === "EXPIRY_RESCUE")
+        .reduce((a, r) => a + r.quantity_moved, 0);
+      const shortFilledApp = approvedList.reduce((a, r) => a + r.shortage_covered, 0);
+
+      const atRiskBefore = inv.total_at_risk_units;
+      const atRiskAfter = Math.max(0, atRiskBefore - rescuedApp);
+      const shortBefore = inv.total_shortage_units;
+      const shortAfter = Math.max(0, shortBefore - shortFilledApp);
+
+      document.getElementById("ba-title").textContent =
+        `Before vs After (units · ${approvedList.length}/${totalTr} approved)`;
+
+      const maxVal = Math.max(1, atRiskBefore, shortBefore);
+      const rows = [
+        { l: "At-risk before", v: atRiskBefore, c: "#dc2626" },
+        { l: "At-risk after", v: atRiskAfter, c: "#16a34a" },
+        { l: "Shortage before", v: shortBefore, c: "#ea580c" },
+        { l: "Shortage after", v: shortAfter, c: "#16a34a" },
+      ];
+      document.getElementById("ba-bars").innerHTML = rows.map((r) => {
+        const w = Math.max(r.v > 0 ? 1.5 : 0, (r.v / maxVal) * 100);
+        return `
+          <div class="ba-row">
+            <span class="ba-label">${r.l}</span>
+            <div class="ba-track"><div class="ba-bar" style="width:${w.toFixed(1)}%;background:${r.c}"></div></div>
+            <span class="ba-val">${fmtNum(r.v)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMapTab() {
+      const medF = document.getElementById("map-med").value;
+      const typeF = document.getElementById("map-type").value;
+
+      const sPlot = STATE.summaries.filter((r) => medF === "ALL" || r.medicine_name === medF);
+      const lowRows = sPlot
+        .filter((r) => r.stock_status === "CRITICAL_LOW" || r.stock_status === "LOW_STOCK")
+        .sort((a, b) => a.days_of_stock - b.days_of_stock)
+        .slice(0, 8);
+      document.getElementById("tbl-map-low").innerHTML =
+        `<thead><tr><th>PHC</th><th>Medicine</th><th>Days left</th><th>Shortage</th><th>Status</th></tr></thead><tbody>` +
+        (lowRows.length ? lowRows.map((r) => `
+          <tr>
+            <td>${esc(shortPhc(r.phc_name))}</td>
+            <td>${esc(r.medicine_name)}</td>
+            <td class="num">${r.days_of_stock.toFixed(1)}d</td>
+            <td class="num">${fmtNum(r.shortage_units)}</td>
+            <td><span class="pill ${r.stock_status === "CRITICAL_LOW" ? "pill-high" : "pill-medium"}">${r.stock_status}</span></td>
+          </tr>`).join("") : `<tr><td colspan="5" style="color:#64748b">No low-stock items.</td></tr>`) + `</tbody>`;
+
+      const bRisk = STATE.batches
+        .filter((r) => r.at_risk_units > 0 && (medF === "ALL" || r.medicine_name === medF))
+        .sort((a, b) => b.at_risk_units - a.at_risk_units)
+        .slice(0, 8);
+      document.getElementById("tbl-map-risk").innerHTML =
+        `<thead><tr><th>Batch</th><th>PHC</th><th>Medicine</th><th>Expiry</th><th>At-risk</th><th class="money-col">Value</th></tr></thead><tbody>` +
+        (bRisk.length ? bRisk.map((r) => `
+          <tr>
+            <td class="mono">${esc(r.batch_id)}</td>
+            <td>${esc(shortPhc(r.phc_name))}</td>
+            <td>${esc(r.medicine_name)}</td>
+            <td class="num">${r.days_to_expiry}d</td>
+            <td class="num">${fmtNum(r.at_risk_units)}</td>
+            <td class="num money-col">${fmtInr(r.at_risk_value_inr)}</td>
+          </tr>`).join("") : `<tr><td colspan="6" style="color:#64748b">No at-risk batches.</td></tr>`) + `</tbody>`;
+
+      if (typeof L === "undefined") return;
+      if (!LEAFLET_MAP) {
+        LEAFLET_MAP = L.map("jaipur-map").setView([27.02, 75.80], 9);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap",
+          maxZoom: 18,
+        }).addTo(LEAFLET_MAP);
+        MAP_LAYERS = L.layerGroup().addTo(LEAFLET_MAP);
+      }
+      MAP_LAYERS.clearLayers();
+
+      const tPlot = STATE.transfers.filter((r) =>
+        (medF === "ALL" || r.medicine_name === medF) &&
+        (typeF === "ALL" || r.transfer_type === typeF)
+      );
+      tPlot.forEach((r) => {
+        const isRescue = r.transfer_type === "EXPIRY_RESCUE";
+        L.polyline([[r.from_lat, r.from_lon], [r.to_lat, r.to_lon]], {
+          color: isRescue ? "#15803d" : "#2563eb",
+          weight: Math.min(6, Math.max(2, 2 + r.quantity_moved / 900)),
+          opacity: 0.78,
+          dashArray: isRescue ? null : "6, 6",
+        })
+          .bindTooltip(`${r.transfer_id}: ${shortPhc(r.from_phc)} → ${shortPhc(r.to_phc)} | ${r.medicine_name} (${fmtNum(r.quantity_moved)} u, ${r.est_road_km} km)`)
+          .addTo(MAP_LAYERS);
+      });
+
+      STATE.phcs.forEach((p) => {
+        const sub = sPlot.filter((r) => r.phc_id === p.phc_id);
+        const statuses = new Set(sub.map((r) => r.stock_status));
+        const riskUnits = sub.reduce((a, r) => a + r.at_risk_units, 0);
+        const shortUnits = sub.reduce((a, r) => a + r.shortage_units, 0);
+        const minDos = sub.length ? Math.min(...sub.map((r) => r.days_of_stock)) : 0;
+
+        let color = "#16a34a", label = "HEALTHY", radius = 8;
+        if (statuses.has("CRITICAL_LOW")) { color = "#dc2626"; label = "CRITICAL_LOW"; radius = 11; }
+        else if (statuses.has("LOW_STOCK")) { color = "#ea580c"; label = "LOW_STOCK"; radius = 9; }
+        else if (statuses.has("SURPLUS_AT_RISK") || riskUnits > 0) { color = "#7c3aed"; label = "AT_RISK_DONOR"; radius = 9; }
+
+        L.circleMarker([p.lat, p.lon], {
+          radius,
+          color: "#0f172a",
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.9,
+        })
+          .bindTooltip(`${p.phc_name} — ${label}`)
+          .bindPopup(`<b>${esc(p.phc_name)}</b><br>Status: <b>${label}</b><br>Min Stock: ${minDos.toFixed(1)}d<br>Shortage: ${fmtNum(shortUnits)} u<br>At-Risk: ${fmtNum(riskUnits)} u`)
+          .addTo(MAP_LAYERS);
+      });
+    }
+
+    function destroyChart(key) {
+      if (CHARTS[key]) { CHARTS[key].destroy(); CHARTS[key] = null; }
+    }
+
+    function renderForecastTab() {
+      const m = STATE.meta.model_metrics;
+      document.getElementById("model-kpis").innerHTML = [
+        { l: "Model R² (Time-Split Test)", v: Number(m.r2).toFixed(4) },
+        { l: "MAE (Mean Absolute Error)", v: `${Number(m.mae).toFixed(2)} cases/wk` },
+        { l: "RMSE", v: `${Number(m.rmse).toFixed(2)} cases/wk` },
+      ].map((c) => `<div class="card"><div class="kpi-label">${esc(c.l)}</div><div class="kpi-value">${esc(c.v)}</div></div>`).join("");
+
+      const fc = STATE.forecasts;
+      document.getElementById("tbl-forecast").innerHTML =
+        `<thead><tr><th>PHC</th><th>Disease</th><th>Prev</th><th>Pred</th><th>Δ%</th><th>Risk</th></tr></thead><tbody>` +
+        fc.slice(0, 18).map((r) => {
+          const cls = r.risk_level === "High" ? "pill-high" : (r.risk_level === "Medium" ? "pill-medium" : "pill-low");
+          return `<tr>
+            <td>${esc(shortPhc(r.phc_name))}</td><td>${esc(r.disease)}</td>
+            <td class="num">${r.prev_week_cases}</td><td class="num"><b>${r.predicted_cases}</b></td>
+            <td class="num">${r.change_pct > 0 ? "+" : ""}${r.change_pct}%</td>
+            <td><span class="pill ${cls}">${esc(r.risk_level)}</span></td>
+          </tr>`;
+        }).join("") + `</tbody>`;
+
+      document.getElementById("tbl-demand").innerHTML =
+        `<thead><tr><th>PHC</th><th>Medicine</th><th>Weekly</th><th>Daily</th><th>4-Week</th></tr></thead><tbody>` +
+        STATE.demands.slice(0, 18).map((r) => `
+          <tr>
+            <td>${esc(shortPhc(r.phc_name))}</td><td>${esc(r.medicine_name)}</td>
+            <td class="num">${fmtNum(r.extra_weekly_units)}</td>
+            <td class="num">${r.extra_daily_units}</td>
+            <td class="num">${fmtNum(r.extra_4w_units)}</td>
+          </tr>`).join("") + `</tbody>`;
+
+      if (typeof Chart === "undefined") return;
+      const phcOrder = [...new Set(fc.map((r) => shortPhc(r.phc_name)))];
+      const dColors = { "Dengue": "#dc2626", "Malaria": "#ea580c", "Viral Fever": "#2563eb" };
+      destroyChart("forecast");
+      CHARTS.forecast = new Chart(document.getElementById("chart-forecast"), {
+        type: "bar",
+        data: {
+          labels: phcOrder,
+          datasets: ["Dengue", "Malaria", "Viral Fever"].map((d) => ({
+            label: d,
+            backgroundColor: dColors[d],
+            borderRadius: 4,
+            data: phcOrder.map((p) => {
+              const row = fc.find((r) => shortPhc(r.phc_name) === p && r.disease === d);
+              return row ? row.predicted_cases : 0;
+            }),
+          })),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { ticks: { font: { size: 10 } } }, y: { beginAtZero: true } },
+        },
+      });
+
+      const imps = [...STATE.feature_importances].reverse();
+      destroyChart("imp");
+      CHARTS.imp = new Chart(document.getElementById("chart-imp"), {
+        type: "bar",
+        data: {
+          labels: imps.map((r) => r.feature),
+          datasets: [{ label: "Importance %", data: imps.map((r) => r.importance_pct), backgroundColor: "#2563eb", borderRadius: 4 }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 10 } } } },
+        },
+      });
+    }
+
+    function renderInventoryTab() {
+      const pf = document.getElementById("inv-phc").value;
+      const mf = document.getElementById("inv-med").value;
+      const sf = document.getElementById("inv-status").value;
+
+      const bRows = STATE.batches.filter((r) =>
+        (pf === "ALL" || r.phc_name === pf) &&
+        (mf === "ALL" || r.medicine_name === mf) &&
+        (sf === "ALL" || r.batch_status === sf)
+      );
+
+      document.getElementById("tbl-batches").innerHTML =
+        `<thead><tr><th>Batch</th><th>PHC</th><th>Medicine</th><th>FEFO</th><th>Qty</th><th>Expiry</th><th>Daily Use</th><th>At-Risk</th><th class="money-col">Value</th><th>Status</th></tr></thead><tbody>` +
+        bRows.slice(0, 50).map((r) => {
+          const cls = r.batch_status === "AT_RISK" ? "pill-risk" :
+                      (r.batch_status === "EXPIRED" ? "pill-high" :
+                      (r.batch_status === "NEAR_EXPIRY_WATCH" ? "pill-medium" : "pill-low"));
+          return `<tr>
+            <td class="mono">${esc(r.batch_id)}</td>
+            <td>${esc(shortPhc(r.phc_name))}</td>
+            <td>${esc(r.medicine_name)}</td>
+            <td class="num">#${r.fefo_rank}</td>
+            <td class="num">${fmtNum(r.quantity_available)}</td>
+            <td class="num">${r.days_to_expiry}d</td>
+            <td class="num">${r.effective_daily_usage}</td>
+            <td class="num">${fmtNum(r.at_risk_units)}</td>
+            <td class="num money-col">${fmtInr(r.at_risk_value_inr)}</td>
+            <td><span class="pill ${cls}">${esc(r.batch_status)}</span></td>
+          </tr>`;
+        }).join("") + `</tbody>`;
+
+      if (typeof Chart === "undefined") return;
+      document.getElementById("risk-chart-title").textContent =
+        SHOW_MONEY ? "At-Risk Stock Value (₹) by PHC" : "At-Risk Stock Units by PHC";
+      const riskMap = {};
+      STATE.batches.filter((r) => r.at_risk_units > 0 && (mf === "ALL" || r.medicine_name === mf))
+        .forEach((r) => {
+          const k = shortPhc(r.phc_name);
+          riskMap[k] = (riskMap[k] || 0) + (SHOW_MONEY ? r.at_risk_value_inr : r.at_risk_units);
+        });
+      const rKeys = Object.keys(riskMap).sort((a, b) => riskMap[b] - riskMap[a]);
+      destroyChart("risk");
+      CHARTS.risk = new Chart(document.getElementById("chart-risk"), {
+        type: "bar",
+        data: {
+          labels: rKeys,
+          datasets: [{ label: SHOW_MONEY ? "At-Risk ₹" : "At-Risk Units", data: rKeys.map((k) => Math.round(riskMap[k])), backgroundColor: "#7c3aed", borderRadius: 4 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      const dosRows = STATE.summaries
+        .filter((r) => mf === "ALL" || r.medicine_name === mf)
+        .sort((a, b) => a.days_of_stock - b.days_of_stock)
+        .slice(0, 12);
+      destroyChart("dos");
+      CHARTS.dos = new Chart(document.getElementById("chart-dos"), {
+        type: "bar",
+        data: {
+          labels: dosRows.map((r) => `${shortPhc(r.phc_name)} · ${r.medicine_name.split(" ")[0]}`),
+          datasets: [{
+            label: "Days of Stock",
+            data: dosRows.map((r) => r.days_of_stock),
+            backgroundColor: dosRows.map((r) => r.days_of_stock < 10 ? "#dc2626" : (r.days_of_stock < 18 ? "#ea580c" : "#16a34a")),
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { font: { size: 9.5 } } }, y: { beginAtZero: true } },
+        },
+      });
+    }
+
+    function renderAll() {
+      if (!STATE) return;
+      document.body.classList.toggle("show-money", SHOW_MONEY);
+      renderTopKpis();
+      renderPlanKpis();
+      renderDispatchTable();
+      renderBeforeAfter();
+      renderMapTab();
+      renderForecastTab();
+      renderInventoryTab();
+    }
+
+    async function fetchSimulation() {
+      const main = document.getElementById("main-area");
+      main.classList.add("loading");
+      try {
+        const params = new URLSearchParams(getControls());
+        const res = await fetch(`/api/simulate?${params.toString()}`);
+        STATE = await res.json();
+
+        // Default all new transfers to Approved so KPIs and chart align on load
+        const nextApp = {};
+        STATE.transfers.forEach((r) => {
+          nextApp[r.transfer_id] = r.transfer_id in APPROVAL ? APPROVAL[r.transfer_id] : true;
+        });
+        APPROVAL = nextApp;
+
+        populateSelect("map-med", STATE.meta.medicines, "All");
+        populateSelect("tr-med", STATE.meta.medicines, "All");
+        populateSelect("inv-med", STATE.meta.medicines, "All");
+        populateSelect("inv-phc", STATE.meta.phc_names, "All PHCs");
+        renderAll();
+      } finally {
+        main.classList.remove("loading");
+      }
+    }
+
+    function scheduleFetch() {
+      updateSliderLabels();
+      clearTimeout(DEBOUNCE_TIMER);
+      DEBOUNCE_TIMER = setTimeout(fetchSimulation, 120);
+    }
+
+    function downloadCsv() {
+      const rows = getFilteredTransfers();
+      if (!rows.length) return;
+      const cols = [
+        "transfer_id", "transfer_type", "batch_id", "medicine_name",
+        "from_phc", "to_phc", "quantity_moved", "shortage_covered",
+        "days_to_expiry", "est_road_km", "transit_days",
+        "value_saved_inr", "est_transport_inr", "net_savings_inr",
+        "priority_score", "reason", "approval"
+      ];
+      const csvLines = [cols.join(",")];
+      rows.forEach((r) => {
+        const obj = { ...r, approval: APPROVAL[r.transfer_id] !== false ? "Approved" : "Pending" };
+        csvLines.push(cols.map((c) => `"${String(obj[c] ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jaipur_phc_redistribution_plan.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Wire events
+    document.querySelectorAll('input[name="mode"]').forEach((r) => {
+      r.addEventListener("change", () => {
+        const isMon = r.value === "monsoon_peak";
+        document.getElementById("sl-rain").value = isMon ? 20 : 0;
+        document.getElementById("sl-hum").value = isMon ? 5 : 0;
+        document.getElementById("sl-opd").value = isMon ? 1.2 : 1.0;
+        scheduleFetch();
+      });
+    });
+
+    ["sl-rain", "sl-hum", "sl-opd", "sl-buf", "sl-dist", "sl-min"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", scheduleFetch);
+    });
+    document.getElementById("chk-fest").addEventListener("change", scheduleFetch);
+    document.getElementById("chk-money").addEventListener("change", (e) => {
+      SHOW_MONEY = e.target.checked;
+      renderAll();
+    });
+
+    ["tr-type", "tr-med"].forEach((id) => document.getElementById(id).addEventListener("change", renderDispatchTable));
+    ["map-med", "map-type"].forEach((id) => document.getElementById(id).addEventListener("change", renderMapTab));
+    ["inv-phc", "inv-med", "inv-status"].forEach((id) => document.getElementById(id).addEventListener("change", renderInventoryTab));
+
+    document.getElementById("btn-approve-all").addEventListener("click", () => {
+      STATE.transfers.forEach((r) => { APPROVAL[r.transfer_id] = true; });
+      renderDispatchTable(); renderBeforeAfter();
+    });
+    document.getElementById("btn-clear-all").addEventListener("click", () => {
+      STATE.transfers.forEach((r) => { APPROVAL[r.transfer_id] = false; });
+      renderDispatchTable(); renderBeforeAfter();
+    });
+    document.getElementById("btn-csv").addEventListener("click", downloadCsv);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${target}`).classList.add("active");
+        if (target === "map" && LEAFLET_MAP) {
+          setTimeout(() => LEAFLET_MAP.invalidateSize(), 80);
+        }
+      });
+    });
+
+    updateSliderLabels();
+    fetchSimulation();
+  </script>
+</body>
+</html>
