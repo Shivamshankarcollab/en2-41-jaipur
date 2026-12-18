@@ -375,6 +375,98 @@ def compute_transfer_kpis(transfers_df, inv_kpis):
     }
 
 
+
+def build_milk_run_routes(transfers_df, max_stops=3, max_detour_km=60.0):
+    """
+    Multiple donor PHCs se ek hi receiver PHC jaane wale transfers ko
+    single consolidated van (Milk-Run) me club karta hai.
+    """
+    if transfers_df is None or len(transfers_df) == 0:
+        return pd.DataFrame()
+
+    routes = []
+    route_no = 1
+
+    for to_id, grp in transfers_df.groupby("to_phc_id", sort=False):
+        to_name = grp["to_phc"].iloc[0]
+        to_lat = float(grp["to_lat"].iloc[0])
+        to_lon = float(grp["to_lon"].iloc[0])
+
+        donors = {}
+        for _, r in grp.iterrows():
+            fid = r["from_phc_id"]
+            if fid not in donors:
+                donors[fid] = {
+                    "phc_id": fid,
+                    "phc_name": r["from_phc"],
+                    "lat": float(r["from_lat"]),
+                    "lon": float(r["from_lon"]),
+                    "units": 0,
+                    "separate_cost": 0.0,
+                    "batches": [],
+                }
+            donors[fid]["units"] += int(r["quantity_moved"])
+            donors[fid]["separate_cost"] += float(r["est_transport_inr"])
+            donors[fid]["batches"].append(
+                f"{r['batch_id']} ({r['medicine_name']}: {int(r['quantity_moved'])})"
+            )
+
+        unvisited = list(donors.values())
+        unvisited.sort(
+            key=lambda d: haversine_km(d["lat"], d["lon"], to_lat, to_lon),
+            reverse=True,
+        )
+
+        while unvisited:
+            current = unvisited.pop(0)
+            stops = [current]
+            total_straight_km = 0.0
+
+            while len(stops) < max_stops and unvisited:
+                last = stops[-1]
+                best_idx = min(
+                    range(len(unvisited)),
+                    key=lambda i: haversine_km(
+                        last["lat"], last["lon"], unvisited[i]["lat"], unvisited[i]["lon"]
+                    ),
+                )
+                hop_km = haversine_km(
+                    last["lat"], last["lon"], unvisited[best_idx]["lat"], unvisited[best_idx]["lon"]
+                )
+                if hop_km <= max_detour_km:
+                    total_straight_km += hop_km
+                    stops.append(unvisited.pop(best_idx))
+                else:
+                    break
+
+            total_straight_km += haversine_km(
+                stops[-1]["lat"], stops[-1]["lon"], to_lat, to_lon
+            )
+
+            road_km, clubbed_cost = estimate_transport_cost(total_straight_km)
+            separate_cost = round(sum(s["separate_cost"] for s in stops), 2)
+            transport_saved = round(max(0.0, separate_cost - clubbed_cost), 2)
+
+            route_path = " -> ".join([s["phc_name"] for s in stops] + [to_name])
+            manifest = "; ".join(b for s in stops for b in s["batches"])
+
+            routes.append({
+                "route_id": f"VAN_{route_no:02d}",
+                "pickup_stops": len(stops),
+                "route_path": route_path,
+                "to_phc": to_name,
+                "total_units": sum(s["units"] for s in stops),
+                "est_road_km": road_km,
+                "separate_trips_cost_inr": separate_cost,
+                "clubbed_van_cost_inr": clubbed_cost,
+                "transport_saved_inr": transport_saved,
+                "batch_manifest": manifest,
+            })
+            route_no += 1
+
+    return pd.DataFrame(routes).sort_values("transport_saved_inr", ascending=False).reset_index(drop=True)
+
+
 if __name__ == "__main__":
     from forecast import estimate_medicine_demand, load_model_artifact, predict_outbreaks
     from inventory import analyze_inventory, compute_inventory_kpis

@@ -14,7 +14,7 @@ from forecast import (
     predict_outbreaks,
 )
 from inventory import analyze_inventory, compute_inventory_kpis
-from redistribute import compute_transfer_kpis, optimize_redistribution
+from redistribute import build_milk_run_routes, compute_transfer_kpis, optimize_redistribution
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = BASE_DIR / "templates" / "index.html"
@@ -107,6 +107,7 @@ async def simulate(request: Request):
         donor_reserve_days=coverage_days,
     )
     tr_kpis = compute_transfer_kpis(transfers_df, inv_kpis)
+    milk_runs_df = build_milk_run_routes(transfers_df)
 
     high_risk_alerts = int((forecast_df["risk_level"] == "High").sum())
     imp_df = (
@@ -137,6 +138,7 @@ async def simulate(request: Request):
         "batches": clean_records(batch_df.sort_values("days_to_expiry")),
         "summaries": clean_records(summary_df),
         "transfers": clean_records(transfers_df),
+        "milk_runs": clean_records(milk_runs_df),
         "feature_importances": clean_records(imp_df),
     })
 
